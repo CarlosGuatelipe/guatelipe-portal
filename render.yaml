@@ -52,4 +52,4 @@ services:
       # Front e API na mesma origem, então CORS quase não é usado; ainda assim
       # liberamos a própria URL pública (ajuste se usar domínio custom).
       - key: ALLOWED_ORIGINS
-        value: "https://guatelipe-portal.onrender.com,https://cliente.guatelipe.dev"
+        value: "https://guatelipe-portal.onrender.com,https://guatelipe.is-a.dev,https://cliente.guatelipe.dev"
