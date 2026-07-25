@@ -1,0 +1,756 @@
+/* ==========================================================================
+   TATO AI ASSISTANT — DESIGN SYSTEM & WIDGET STYLES
+   Author: Carlos Guatelipe (Guatelipe Web Development)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Floating Action Button (FAB) & Tooltip
+   -------------------------------------------------------------------------- */
+.tato-fab-container {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.tato-fab-container * {
+  pointer-events: auto;
+}
+
+/* Tooltip de Boas-Vindas */
+.tato-tooltip {
+  position: relative;
+  max-width: 270px;
+  padding: 12px 16px;
+  background: rgba(7, 14, 26, 0.92);
+  border: 1px solid rgba(84, 170, 255, 0.35);
+  border-radius: 14px;
+  color: #e6f0fa;
+  font-size: 12px;
+  line-height: 1.5;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 20px rgba(20, 121, 255, 0.25);
+  backdrop-filter: blur(16px);
+  transform: translateY(10px) scale(0.95);
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease, visibility 0.3s;
+}
+
+.tato-tooltip.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+.tato-tooltip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.tato-tooltip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #68d7ff;
+  text-transform: uppercase;
+}
+
+.tato-tooltip-badge span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00ff88;
+  box-shadow: 0 0 8px #00ff88;
+}
+
+.tato-tooltip-close {
+  background: none;
+  border: none;
+  color: #8fa2b8;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+  transition: color 0.2s;
+}
+
+.tato-tooltip-close:hover {
+  color: #fff;
+}
+
+.tato-tooltip p {
+  color: #c2d3e5;
+  font-size: 11px;
+}
+
+.tato-tooltip p strong {
+  color: #fff;
+}
+
+.tato-tooltip::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  right: 26px;
+  width: 12px;
+  height: 12px;
+  background: rgba(7, 14, 26, 0.92);
+  border-right: 1px solid rgba(84, 170, 255, 0.35);
+  border-bottom: 1px solid rgba(84, 170, 255, 0.35);
+  transform: rotate(45deg);
+}
+
+/* Botão Flutuante Principal */
+.tato-fab {
+  position: relative;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #091930, #040914);
+  border: 1px solid rgba(104, 215, 255, 0.4);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  outline: none;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5), 0 0 25px rgba(20, 121, 255, 0.3);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s;
+}
+
+.tato-fab:hover {
+  transform: scale(1.08);
+  border-color: rgba(104, 215, 255, 0.8);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.6), 0 0 35px rgba(20, 121, 255, 0.5);
+}
+
+.tato-fab:active {
+  transform: scale(0.96);
+}
+
+/* Efeito de Pulso ao Redor */
+.tato-fab::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(104, 215, 255, 0.4);
+  opacity: 0;
+  animation: tatoPulse 2.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}
+
+@keyframes tatoPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  70% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
+.tato-fab-avatar {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, rgba(20, 121, 255, 0.35), transparent 70%);
+}
+
+.tato-fab-icon {
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 0 8px rgba(104, 215, 255, 0.6));
+  transition: transform 0.3s ease;
+}
+
+.tato-fab.open .tato-fab-icon {
+  transform: rotate(90deg) scale(0);
+}
+
+.tato-fab-close-icon {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  color: #68d7ff;
+  transform: scale(0) rotate(-90deg);
+  transition: transform 0.3s ease;
+}
+
+.tato-fab.open .tato-fab-close-icon {
+  transform: scale(1) rotate(0deg);
+}
+
+/* Status Indicator Dot */
+.tato-status-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #00ff88;
+  border: 2px solid #040914;
+  box-shadow: 0 0 10px #00ff88;
+}
+
+/* Badge de mensagens não lidas */
+.tato-badge {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  padding: 3px 7px;
+  background: linear-gradient(135deg, #1479ff, #00f2fe);
+  border: 2px solid #040914;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(20, 121, 255, 0.5);
+  animation: tatoBadgeBounce 0.5s ease;
+}
+
+@keyframes tatoBadgeBounce {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+
+/* --------------------------------------------------------------------------
+   2. Chat Window / Widget Container
+   -------------------------------------------------------------------------- */
+.tato-widget {
+  position: fixed;
+  right: 24px;
+  bottom: 96px;
+  z-index: 9998;
+  width: 410px;
+  max-width: calc(100vw - 32px);
+  height: 600px;
+  max-height: calc(100vh - 120px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(5, 11, 22, 0.94);
+  border: 1px solid rgba(104, 215, 255, 0.25);
+  border-radius: 24px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), 0 0 40px rgba(20, 121, 255, 0.15);
+  backdrop-filter: blur(24px);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(20px) scale(0.94);
+  transform-origin: bottom right;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease, visibility 0.35s;
+}
+
+.tato-widget.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+
+/* Header do Chat */
+.tato-header {
+  padding: 16px 20px;
+  background: linear-gradient(180deg, rgba(14, 25, 45, 0.95), rgba(7, 14, 26, 0.85));
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tato-header-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.tato-avatar-wrapper {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  padding: 2px;
+  background: linear-gradient(135deg, #1479ff, #68d7ff);
+  box-shadow: 0 0 15px rgba(20, 121, 255, 0.4);
+}
+
+.tato-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #07111f;
+}
+
+.tato-header-title {
+  display: flex;
+  flex-direction: column;
+}
+
+.tato-header-title strong {
+  font-family: Montserrat, sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tato-header-title strong span {
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(20, 121, 255, 0.25);
+  border: 1px solid rgba(104, 215, 255, 0.3);
+  color: #68d7ff;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.tato-header-title small {
+  color: #8ba2bd;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.tato-online-pulse {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #00ff88;
+  box-shadow: 0 0 8px #00ff88;
+}
+
+.tato-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tato-header-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #9ab0c7;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tato-header-btn:hover {
+  background: rgba(20, 121, 255, 0.2);
+  border-color: rgba(104, 215, 255, 0.4);
+  color: #fff;
+}
+
+.tato-header-btn.wa-btn {
+  background: rgba(37, 211, 102, 0.12);
+  border-color: rgba(37, 211, 102, 0.3);
+  color: #25d366;
+}
+
+.tato-header-btn.wa-btn:hover {
+  background: rgba(37, 211, 102, 0.25);
+  border-color: rgba(37, 211, 102, 0.6);
+  color: #fff;
+  box-shadow: 0 0 15px rgba(37, 211, 102, 0.4);
+}
+
+
+/* --------------------------------------------------------------------------
+   3. Messages Container
+   -------------------------------------------------------------------------- */
+.tato-messages {
+  flex: 1;
+  padding: 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  scroll-behavior: smooth;
+}
+
+.tato-messages::-webkit-scrollbar {
+  width: 5px;
+}
+
+.tato-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tato-messages::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.tato-messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(104, 215, 255, 0.3);
+}
+
+/* Formatação das Bolhas de Mensagem */
+.tato-msg {
+  max-width: 86%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: tatoMsgIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes tatoMsgIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tato-msg.bot {
+  align-self: flex-start;
+}
+
+.tato-msg.user {
+  align-self: flex-end;
+}
+
+.tato-msg-bubble {
+  padding: 13px 16px;
+  border-radius: 18px;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-word;
+  position: relative;
+}
+
+.tato-msg.bot .tato-msg-bubble {
+  background: linear-gradient(145deg, rgba(15, 26, 44, 0.9), rgba(8, 16, 28, 0.9));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #e1ebf5;
+  border-top-left-radius: 4px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+}
+
+.tato-msg.user .tato-msg-bubble {
+  background: linear-gradient(135deg, #1479ff, #0088ff);
+  color: #fff;
+  border-top-right-radius: 4px;
+  box-shadow: 0 6px 20px rgba(20, 121, 255, 0.35);
+  font-weight: 500;
+}
+
+.tato-msg-bubble strong {
+  color: #68d7ff;
+  font-weight: 700;
+}
+
+.tato-msg.user .tato-msg-bubble strong {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.tato-msg-time {
+  font-size: 9px;
+  color: #697a8e;
+  align-self: flex-start;
+  margin-left: 4px;
+}
+
+.tato-msg.user .tato-msg-time {
+  align-self: flex-end;
+  margin-right: 4px;
+}
+
+/* Typing Indicator Animation */
+.tato-typing-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 18px;
+  background: rgba(15, 26, 44, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  border-top-left-radius: 4px;
+  align-self: flex-start;
+  margin-bottom: 4px;
+}
+
+.tato-typing-indicator span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #68d7ff;
+  animation: tatoDotBlink 1.4s infinite ease-in-out both;
+}
+
+.tato-typing-indicator span:nth-child(1) { animation-delay: -0.32s; }
+.tato-typing-indicator span:nth-child(2) { animation-delay: -0.16s; }
+
+@keyframes tatoDotBlink {
+  0%, 80%, 100% {
+    transform: scale(0.5);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1.1);
+    opacity: 1;
+    box-shadow: 0 0 10px #68d7ff;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   4. Botões de Ação Incorporados na Resposta (Action Cards)
+   -------------------------------------------------------------------------- */
+.tato-action-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  width: 100%;
+}
+
+.tato-action-btn {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(20, 121, 255, 0.12);
+  border: 1px solid rgba(104, 215, 255, 0.3);
+  color: #68d7ff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-align: left;
+}
+
+.tato-action-btn:hover {
+  background: rgba(20, 121, 255, 0.3);
+  border-color: rgba(104, 215, 255, 0.7);
+  color: #fff;
+  transform: translateX(4px);
+  box-shadow: 0 4px 15px rgba(20, 121, 255, 0.25);
+}
+
+.tato-action-btn.wa-action {
+  background: rgba(37, 211, 102, 0.15);
+  border-color: rgba(37, 211, 102, 0.4);
+  color: #25d366;
+}
+
+.tato-action-btn.wa-action:hover {
+  background: rgba(37, 211, 102, 0.35);
+  border-color: rgba(37, 211, 102, 0.8);
+  color: #fff;
+  box-shadow: 0 4px 18px rgba(37, 211, 102, 0.35);
+}
+
+
+/* --------------------------------------------------------------------------
+   5. Chips de Sugestão Rápida (Quick Suggestion Chips)
+   -------------------------------------------------------------------------- */
+.tato-chips-container {
+  padding: 10px 16px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  background: rgba(3, 7, 15, 0.6);
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  scroll-behavior: smooth;
+}
+
+.tato-chips-container::-webkit-scrollbar {
+  height: 3px;
+}
+
+.tato-chips-container::-webkit-scrollbar-thumb {
+  background: rgba(104, 215, 255, 0.2);
+  border-radius: 999px;
+}
+
+.tato-chip {
+  flex: none;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  color: #b0c4de;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.25s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tato-chip:hover {
+  background: rgba(20, 121, 255, 0.2);
+  border-color: rgba(104, 215, 255, 0.5);
+  color: #fff;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(20, 121, 255, 0.2);
+}
+
+
+/* --------------------------------------------------------------------------
+   6. Input Bar (Campo de Envio)
+   -------------------------------------------------------------------------- */
+.tato-input-bar {
+  padding: 14px 16px;
+  background: rgba(7, 14, 26, 0.95);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tato-input-wrapper {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tato-input {
+  width: 100%;
+  padding: 12px 16px;
+  background: #091322;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  color: #fff;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.tato-input::placeholder {
+  color: #5d6f85;
+}
+
+.tato-input:focus {
+  border-color: #1479ff;
+  box-shadow: 0 0 0 3px rgba(20, 121, 255, 0.15);
+}
+
+.tato-send-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1479ff, #00f2fe);
+  border: none;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(20, 121, 255, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s;
+}
+
+.tato-send-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(20, 121, 255, 0.5);
+}
+
+.tato-send-btn:active {
+  transform: scale(0.95);
+}
+
+.tato-send-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.tato-footer-brand {
+  padding: 6px;
+  text-align: center;
+  font-size: 9px;
+  color: #4b5a6c;
+  background: #040812;
+  border-top: 1px solid rgba(255, 255, 255, 0.03);
+  letter-spacing: 0.05em;
+}
+
+.tato-footer-brand strong {
+  color: #68d7ff;
+}
+
+/* Highlight Effect on Target Sections when scrolled by TATO */
+.tato-highlight-section {
+  animation: tatoSectionPulse 2.2s ease-in-out;
+}
+
+@keyframes tatoSectionPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(104, 215, 255, 0);
+  }
+  30% {
+    box-shadow: 0 0 50px 10px rgba(104, 215, 255, 0.35);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(104, 215, 255, 0);
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   7. Responsividade em Dispositivos Móveis
+   -------------------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .tato-fab-container {
+    right: 16px;
+    bottom: 16px;
+  }
+
+  .tato-fab {
+    width: 56px;
+    height: 56px;
+  }
+
+  .tato-widget {
+    right: 12px;
+    bottom: 80px;
+    width: calc(100vw - 24px);
+    height: calc(100vh - 100px);
+    max-height: 560px;
+    border-radius: 20px;
+  }
+
+  .tato-tooltip {
+    max-width: 230px;
+  }
+}

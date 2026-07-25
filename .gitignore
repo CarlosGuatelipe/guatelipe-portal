@@ -1,0 +1,18 @@
+# Dependências e artefatos
+node_modules/
+backend/node_modules/
+backend/public/
+backend/dev.db
+backend/prisma/dev.db
+**/*.db
+**/*.db-journal
+
+# Ambiente / segredos
+.env
+backend/.env
+*.local
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/

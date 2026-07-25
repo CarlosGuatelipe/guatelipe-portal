@@ -1,0 +1,55 @@
+# ==========================================================================
+# Render Blueprint — Portal do Cliente (Guatelipe Web Development)
+# Um serviço web (Express serve o frontend + a API na MESMA origem) + Postgres.
+# Publique conectando este repositório em https://dashboard.render.com/blueprints
+# ==========================================================================
+
+databases:
+  - name: guatelipe-portal-db
+    plan: free
+    databaseName: portal
+    region: oregon
+
+services:
+  - type: web
+    name: guatelipe-portal
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: backend
+    # Troca o provider p/ PostgreSQL (dev usa SQLite), gera o client, sincroniza
+    # o schema, faz o seed (não-destrutivo) e copia o frontend para public/.
+    buildCommand: >-
+      npm install &&
+      sed -i 's/provider = "sqlite"/provider = "postgresql"/' prisma/schema.prisma &&
+      npx prisma generate &&
+      npx prisma db push --accept-data-loss &&
+      node prisma/seed.js &&
+      node scripts/copy-frontend.js
+    startCommand: node src/server.js
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: guatelipe-portal-db
+          property: connectionString
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES
+        value: "7d"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: "lax"
+      - key: DEMO_SIMULATOR
+        value: "false"
+      # Front e API na mesma origem, então CORS quase não é usado; ainda assim
+      # liberamos a própria URL pública (ajuste se usar domínio custom).
+      - key: ALLOWED_ORIGINS
+        value: "https://guatelipe-portal.onrender.com,https://cliente.guatelipe.dev"

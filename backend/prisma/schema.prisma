@@ -1,0 +1,236 @@
+// ==========================================================================
+// Portal do Cliente — Prisma schema
+// Portável: para PRODUÇÃO (PostgreSQL) troque `provider = "sqlite"` por
+// `provider = "postgresql"` e ajuste DATABASE_URL. Sem enums nem tipos
+// específicos de banco, então a migração vale para os dois.
+// Datas ficam como String (ISO/'YYYY-MM-DD') para casar 1:1 com o frontend.
+// Listas/objetos complexos ficam como String (JSON) — parseados na API.
+// ==========================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  role           String   @default("client") // client | admin
+  name           String                        // primeiro nome (saudação)
+  fullName       String
+  company        String   @default("")
+  phone          String   @default("")
+  avatarInitials String   @default("")
+  plan           String   @default("Premium")
+  memberSince    String   @default("")
+  theme          String   @default("dark")
+  language       String   @default("pt-BR")
+  notifyEmail    Boolean  @default(true)
+  notifyPush     Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  projects      Project[]
+  files         File[]
+  messages      Message[]
+  requests      Request[]
+  paymentItems  PaymentItem[]
+  schedule      ScheduleItem[]
+  notifications Notification[]
+  payment       Payment?
+  domain        Domain?
+  hosting       Hosting?
+  analytics     Analytics?
+  seo           Seo?
+}
+
+model Project {
+  id          String  @id @default(cuid())
+  userId      String
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  category    String
+  description String
+  status      String  @default("in_progress") // in_progress | done | paused
+  progress    Int     @default(0)
+  start       String
+  due         String
+  updatedAt   String
+  cover       String  @default("")
+  tech        String  @default("[]") // JSON array de strings
+  notes       String  @default("")
+  order       Int     @default(0)
+
+  timeline  TimelineStep[]
+  checklist ChecklistItem[]
+  team      TeamMember[]
+}
+
+model TimelineStep {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  key       String
+  label     String
+  desc      String  @default("")
+  date      String  @default("")
+  state     String  @default("todo") // done | active | todo
+  order     Int     @default(0)
+}
+
+model ChecklistItem {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  label     String
+  done      Boolean @default(false)
+  order     Int     @default(0)
+}
+
+model TeamMember {
+  id        String  @id @default(cuid())
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name      String
+  role      String
+  initials  String
+}
+
+model File {
+  id        String  @id @default(cuid())
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  category  String
+  size      String
+  type      String  // image | pdf | video | doc
+  date      String
+}
+
+model Message {
+  id      String  @id @default(cuid())
+  userId  String
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  from    String  // me (cliente) | them (time)
+  text    String
+  at      String
+  read    Boolean @default(false)
+}
+
+model Request {
+  id       String  @id @default(cuid())
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title    String
+  category String
+  priority String
+  status   String  @default("Em análise")
+  desc     String
+  at       String
+}
+
+model Payment {
+  id           String @id @default(cuid())
+  userId       String @unique
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  total        Int
+  entry        Int
+  installments Int
+  method       String
+}
+
+model PaymentItem {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label  String
+  amount Int
+  date   String
+  status String // paid | pending
+  method String
+  order  Int    @default(0)
+}
+
+model ScheduleItem {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title  String
+  type   String // meeting | delivery | milestone | deadline
+  date   String
+  desc   String @default("")
+}
+
+model Domain {
+  id            String @id @default(cuid())
+  userId        String @unique
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  dns           String
+  ssl           String
+  cloudflare    String
+  registrar     String
+  validUntil    String
+  sslValidUntil String
+}
+
+model Hosting {
+  id             String @id @default(cuid())
+  userId         String @unique
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  server         String
+  status         String
+  uptime         Float
+  storageUsed    Float
+  storageTotal   Float
+  bandwidthUsed  Float
+  bandwidthTotal Float
+  lastDeploy     String
+  backups        String
+}
+
+model Analytics {
+  id             String @id @default(cuid())
+  userId         String @unique
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visitorsToday  Int
+  visitorsTrend  Float
+  conversions    Float
+  avgTime        String
+  weekly         String // JSON array
+  devices        String // JSON array de {label,value,color}
+  sources        String // JSON array
+  countries      String // JSON array
+  topPages       String // JSON array
+}
+
+model Seo {
+  id            String  @id @default(cuid())
+  userId        String  @unique
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  performance   Int
+  accessibility Int
+  bestPractices Int
+  seo           Int
+  lcp           String
+  cls           String
+  fid           String
+  indexed       Boolean
+  robots        String
+  sitemap       String
+}
+
+model Notification {
+  id     String  @id @default(cuid())
+  userId String
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type   String  // update | message | file | payment
+  text   String
+  at     String
+  read   Boolean @default(false)
+  order  Int     @default(0)
+}
