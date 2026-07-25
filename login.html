@@ -61,6 +61,9 @@
     .form-msg.err { color: var(--red); }
     .spinner { width: 17px; height: 17px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .google-sep { display: flex; align-items: center; gap: 14px; margin: 22px 0 18px; color: var(--muted2); font-size: 12px; }
+    .google-sep::before, .google-sep::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    #googleBtnHolder { display: flex; justify-content: center; min-height: 44px; }
     .login-mobile-brand { display: none; }
     @media (max-width: 900px) {
       .login-wrap { grid-template-columns: 1fr; }
@@ -85,7 +88,7 @@
       </a>
 
       <div class="la-mid">
-        <p class="eyebrow"><span></span> PORTAL DO CLIENTE</p>
+        <p class="eyebrow"><span></span> ÁREA DO CLIENTE</p>
         <h1>Acompanhe seu projeto em <span class="gradient-text">tempo real</span>.</h1>
         <p>Status, cronograma, arquivos, mensagens e pagamentos — tudo em um só lugar, com a inteligência do <strong style="color:#fff">TATO.ia</strong> ao seu lado.</p>
       </div>
@@ -114,9 +117,9 @@
           <span class="bt"><strong>GUATELIPE</strong><small>WEB DEVELOPMENT</small></span>
         </a>
 
-        <p class="eyebrow"><span></span> BEM-VINDO DE VOLTA</p>
+        <p class="eyebrow"><span></span> ÁREA DO CLIENTE</p>
         <h2>Entrar na sua conta</h2>
-        <p class="lc-sub">Acesse o portal para acompanhar tudo sobre o seu projeto.</p>
+        <p class="lc-sub">Acesse a sua área exclusiva para acompanhar tudo sobre o seu projeto.</p>
 
         <form id="loginForm" novalidate>
           <div class="field field-icon">
@@ -154,6 +157,10 @@
 
           <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
         </form>
+
+        <div class="google-sep" id="googleWrap" hidden><span>ou continue com</span></div>
+        <div id="googleBtnHolder" hidden></div>
+        <p class="form-msg" id="googleMsg" role="status" aria-live="polite"></p>
 
         <div class="lc-demo">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
@@ -256,6 +263,52 @@
         setTimeout(() => { PortalAuth.login(email, remember); window.location.href = 'index.html'; }, 900);
       }
     });
+  </script>
+
+  <script>
+    // Login com Google (Sign in with Google) — ativo só com Client ID + backend
+    (function () {
+      var cfg = window.PORTAL_CONFIG || {};
+      var api = (cfg.apiBase || '').replace(/\/$/, '');
+      if (!cfg.googleClientId || !api) return; // sem config: botão fica oculto
+
+      var wrap = document.getElementById('googleWrap');
+      var holder = document.getElementById('googleBtnHolder');
+      var gmsg = document.getElementById('googleMsg');
+      wrap.hidden = false; holder.hidden = false;
+
+      var s = document.createElement('script');
+      s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
+      s.onload = function () {
+        try {
+          google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: onGoogle });
+          google.accounts.id.renderButton(holder, {
+            theme: 'filled_black', size: 'large', shape: 'pill',
+            text: 'continue_with', width: 340, logo_alignment: 'center'
+          });
+        } catch (e) { wrap.hidden = true; holder.hidden = true; }
+      };
+      s.onerror = function () { wrap.hidden = true; holder.hidden = true; };
+      document.head.appendChild(s);
+
+      function onGoogle(resp) {
+        gmsg.className = 'form-msg'; gmsg.style.color = 'var(--cyan)';
+        gmsg.textContent = 'Entrando com Google...';
+        fetch(api + '/api/auth/csrf', { credentials: 'include' }).catch(function () {}).then(function () {
+          var csrf = (document.cookie.match(/portal_csrf=([^;]+)/) || [])[1] || '';
+          return fetch(api + '/api/auth/google', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+            body: JSON.stringify({ credential: resp.credential })
+          });
+        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+          .then(function (x) {
+            if (!x.ok) { gmsg.className = 'form-msg err'; gmsg.textContent = (x.d && x.d.error) || 'Falha no login com Google.'; return; }
+            PortalAuth.login(x.d.user.email, true);
+            window.location.href = 'index.html';
+          }).catch(function () { gmsg.className = 'form-msg err'; gmsg.textContent = 'Servidor indisponível.'; });
+      }
+    })();
   </script>
 </body>
 </html>

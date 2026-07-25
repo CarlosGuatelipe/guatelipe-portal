@@ -21,5 +21,10 @@
     apiBase = location.origin;          // publicado: mesma origem (front + API juntos)
   }
 
-  window.PORTAL_CONFIG = { apiBase: apiBase };
+  // Login com Google: cole aqui o "Client ID" gerado no Google Cloud Console
+  // (algo como "1234-abc.apps.googleusercontent.com"). Vazio = botão do Google
+  // fica oculto. O botão só funciona no modo backend (apiBase preenchido).
+  var googleClientId = '';
+
+  window.PORTAL_CONFIG = { apiBase: apiBase, googleClientId: googleClientId };
 })();

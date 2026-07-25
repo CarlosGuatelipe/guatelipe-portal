@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { signToken, setAuthCookie, clearAuthCookie } from '../lib/token.js';
 import { requireAuth, validate, issueCsrf } from '../middleware.js';
 import { loginSchema, registerSchema } from '../validation.js';
+import { config } from '../config.js';
 
 const router = Router();
 
@@ -48,6 +49,48 @@ router.post('/register', validate(registerSchema), issueCsrf, async (req, res, n
     const token = signToken({ sub: user.id, email: user.email, role: user.role });
     setAuthCookie(res, token);
     res.status(201).json({ user: publicUser(user), csrfToken: req.csrfToken });
+  } catch (e) { next(e); }
+});
+
+// POST /api/auth/google — login com Google (Sign in with Google)
+// Recebe o ID token do Google (credential), verifica no servidor e loga/cria o cliente.
+router.post('/google', issueCsrf, async (req, res, next) => {
+  try {
+    if (!config.googleClientId) return res.status(503).json({ error: 'Login com Google não configurado.' });
+    const credential = req.body?.credential;
+    if (!credential || typeof credential !== 'string') return res.status(400).json({ error: 'Token do Google ausente.' });
+
+    // Verificação server-side do ID token junto ao Google
+    const resp = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
+    if (!resp.ok) return res.status(401).json({ error: 'Token do Google inválido.' });
+    const info = await resp.json();
+
+    const audOk = info.aud === config.googleClientId;
+    const emailOk = info.email && (info.email_verified === true || info.email_verified === 'true');
+    if (!audOk || !emailOk) return res.status(401).json({ error: 'Não foi possível validar sua conta Google.' });
+
+    const email = info.email.toLowerCase();
+    let user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      if (config.googleRestrictToExisting) {
+        return res.status(403).json({ error: 'Sua conta ainda não foi liberada. Fale com o Guatelipe para criar seu acesso.' });
+      }
+      const fullName = info.name || email.split('@')[0];
+      const initials = fullName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+      // Sem senha utilizável (login só por Google): hash aleatório
+      const passwordHash = await bcrypt.hash('google:' + info.sub + ':' + Date.now(), 10);
+      user = await prisma.user.create({
+        data: {
+          email, passwordHash, fullName, name: fullName.split(/\s+/)[0],
+          avatarInitials: initials, memberSince: new Date().toISOString().slice(0, 10),
+        },
+      });
+    }
+
+    const token = signToken({ sub: user.id, email: user.email, role: user.role });
+    setAuthCookie(res, token);
+    res.json({ user: publicUser(user), csrfToken: req.csrfToken });
   } catch (e) { next(e); }
 });
 
