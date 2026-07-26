@@ -52,46 +52,61 @@ router.post('/register', validate(registerSchema), issueCsrf, async (req, res, n
   } catch (e) { next(e); }
 });
 
-// POST /api/auth/google — login com Google (Sign in with Google)
-// Recebe o ID token do Google (credential), verifica no servidor e loga/cria o cliente.
+// Verifica o ID token do Google e loga/cria o cliente. Lança { status, message }.
+async function resolveGoogleUser(credential) {
+  if (!config.googleClientId) throw { status: 503, message: 'Login com Google não configurado.' };
+  if (!credential || typeof credential !== 'string') throw { status: 400, message: 'Token do Google ausente.' };
+
+  const resp = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
+  if (!resp.ok) throw { status: 401, message: 'Token do Google inválido.' };
+  const info = await resp.json();
+
+  const audOk = info.aud === config.googleClientId;
+  const emailOk = info.email && (info.email_verified === true || info.email_verified === 'true');
+  if (!audOk || !emailOk) throw { status: 401, message: 'Não foi possível validar sua conta Google.' };
+
+  const email = info.email.toLowerCase();
+  let user = await prisma.user.findUnique({ where: { email } });
+  if (!user) {
+    if (config.googleRestrictToExisting) throw { status: 403, message: 'Sua conta ainda não foi liberada. Fale com o Guatelipe.' };
+    const fullName = info.name || email.split('@')[0];
+    const initials = fullName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+    const passwordHash = await bcrypt.hash('google:' + info.sub + ':' + Date.now(), 10);
+    user = await prisma.user.create({
+      data: { email, passwordHash, fullName, name: fullName.split(/\s+/)[0], avatarInitials: initials, memberSince: new Date().toISOString().slice(0, 10) },
+    });
+  }
+  return user;
+}
+
+// POST /api/auth/google — login Google via fetch (modo popup; fallback JSON).
 router.post('/google', issueCsrf, async (req, res, next) => {
   try {
-    if (!config.googleClientId) return res.status(503).json({ error: 'Login com Google não configurado.' });
-    const credential = req.body?.credential;
-    if (!credential || typeof credential !== 'string') return res.status(400).json({ error: 'Token do Google ausente.' });
-
-    // Verificação server-side do ID token junto ao Google
-    const resp = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
-    if (!resp.ok) return res.status(401).json({ error: 'Token do Google inválido.' });
-    const info = await resp.json();
-
-    const audOk = info.aud === config.googleClientId;
-    const emailOk = info.email && (info.email_verified === true || info.email_verified === 'true');
-    if (!audOk || !emailOk) return res.status(401).json({ error: 'Não foi possível validar sua conta Google.' });
-
-    const email = info.email.toLowerCase();
-    let user = await prisma.user.findUnique({ where: { email } });
-
-    if (!user) {
-      if (config.googleRestrictToExisting) {
-        return res.status(403).json({ error: 'Sua conta ainda não foi liberada. Fale com o Guatelipe para criar seu acesso.' });
-      }
-      const fullName = info.name || email.split('@')[0];
-      const initials = fullName.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-      // Sem senha utilizável (login só por Google): hash aleatório
-      const passwordHash = await bcrypt.hash('google:' + info.sub + ':' + Date.now(), 10);
-      user = await prisma.user.create({
-        data: {
-          email, passwordHash, fullName, name: fullName.split(/\s+/)[0],
-          avatarInitials: initials, memberSince: new Date().toISOString().slice(0, 10),
-        },
-      });
-    }
-
-    const token = signToken({ sub: user.id, email: user.email, role: user.role });
-    setAuthCookie(res, token);
+    const user = await resolveGoogleUser(req.body?.credential);
+    setAuthCookie(res, signToken({ sub: user.id, email: user.email, role: user.role }));
     res.json({ user: publicUser(user), csrfToken: req.csrfToken });
-  } catch (e) { next(e); }
+  } catch (e) {
+    if (e && e.status) return res.status(e.status).json({ error: e.message });
+    next(e);
+  }
+});
+
+// POST /api/auth/google/callback — retorno do Google no MODO REDIRECIONAMENTO
+// (sem popup; à prova de bloqueio de cookies de terceiros). O Google faz um
+// POST form com { credential, g_csrf_token }. Verifica CSRF (double-submit do
+// Google), loga, e redireciona pro front finalizar a sessão.
+router.post('/google/callback', async (req, res) => {
+  try {
+    const bodyCsrf = req.body?.g_csrf_token;
+    const cookieCsrf = req.cookies?.g_csrf_token;
+    // Se ambos existirem, precisam bater (o ID token já é verificado no servidor).
+    if (bodyCsrf && cookieCsrf && bodyCsrf !== cookieCsrf) return res.redirect('/login.html?gerr=csrf');
+    const user = await resolveGoogleUser(req.body?.credential);
+    setAuthCookie(res, signToken({ sub: user.id, email: user.email, role: user.role }));
+    res.redirect('/login.html?ga=1');
+  } catch (e) {
+    res.redirect('/login.html?gerr=' + encodeURIComponent((e && e.message) || 'falha'));
+  }
 });
 
 // POST /api/auth/logout

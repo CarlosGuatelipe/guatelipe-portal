@@ -267,7 +267,7 @@
   </script>
 
   <script>
-    // Login com Google (Sign in with Google) — ativo só com Client ID + backend
+    // Login com Google — MODO REDIRECIONAMENTO (sem popup; à prova de navegador)
     (function () {
       var cfg = window.PORTAL_CONFIG || {};
       var api = (cfg.apiBase || '').replace(/\/$/, '');
@@ -276,40 +276,39 @@
       var wrap = document.getElementById('googleWrap');
       var holder = document.getElementById('googleBtnHolder');
       var gmsg = document.getElementById('googleMsg');
-      wrap.hidden = false; holder.hidden = false;
+      var params = new URLSearchParams(location.search);
 
+      // 1) Retorno do Google: finaliza a sessão (lê o cookie via /me e roteia por papel)
+      if (params.get('ga') === '1') {
+        gmsg.style.color = 'var(--cyan)'; gmsg.textContent = 'Concluindo login...';
+        wrap.hidden = false;
+        fetch(api + '/api/auth/me', { credentials: 'include' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (d && d.user) { PortalAuth.login(d.user.email, true, d.user.role); location.replace(PortalAuth.homeFor(d.user.role)); }
+            else { gmsg.className = 'form-msg err'; gmsg.textContent = 'Não foi possível concluir o login.'; }
+          })
+          .catch(function () { gmsg.className = 'form-msg err'; gmsg.textContent = 'Servidor indisponível.'; });
+        return;
+      }
+      if (params.get('gerr')) { gmsg.className = 'form-msg err'; gmsg.textContent = 'Falha no login com Google. Tente novamente.'; }
+
+      // 2) Renderiza o botão em modo redirect
+      wrap.hidden = false; holder.hidden = false;
       var s = document.createElement('script');
       s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
       s.onload = function () {
         try {
-          google.accounts.id.initialize({ client_id: cfg.googleClientId, callback: onGoogle });
-          google.accounts.id.renderButton(holder, {
-            theme: 'filled_black', size: 'large', shape: 'pill',
-            text: 'continue_with', width: 340, logo_alignment: 'center'
+          google.accounts.id.initialize({
+            client_id: cfg.googleClientId,
+            ux_mode: 'redirect',
+            login_uri: api + '/api/auth/google/callback'
           });
+          google.accounts.id.renderButton(holder, { theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: 340, logo_alignment: 'center' });
         } catch (e) { wrap.hidden = true; holder.hidden = true; }
       };
       s.onerror = function () { wrap.hidden = true; holder.hidden = true; };
       document.head.appendChild(s);
-
-      function onGoogle(resp) {
-        gmsg.className = 'form-msg'; gmsg.style.color = 'var(--cyan)';
-        gmsg.textContent = 'Entrando com Google...';
-        fetch(api + '/api/auth/csrf', { credentials: 'include' }).catch(function () {}).then(function () {
-          var csrf = (document.cookie.match(/portal_csrf=([^;]+)/) || [])[1] || '';
-          return fetch(api + '/api/auth/google', {
-            method: 'POST', credentials: 'include',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
-            body: JSON.stringify({ credential: resp.credential })
-          });
-        }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
-          .then(function (x) {
-            if (!x.ok) { gmsg.className = 'form-msg err'; gmsg.textContent = (x.d && x.d.error) || 'Falha no login com Google.'; return; }
-            var role = x.d.user && x.d.user.role;
-            PortalAuth.login(x.d.user.email, true, role);
-            window.location.href = PortalAuth.homeFor(role);
-          }).catch(function () { gmsg.className = 'form-msg err'; gmsg.textContent = 'Servidor indisponível.'; });
-      }
     })();
   </script>
 </body>

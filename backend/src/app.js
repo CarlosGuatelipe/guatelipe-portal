@@ -39,6 +39,7 @@ export function createApp() {
   }));
 
   app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: false, limit: '1mb' })); // retorno do Google (redirect mode)
   app.use(cookieParser(config.cookieSecret));
 
   // Rate limit global
