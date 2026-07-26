@@ -30,9 +30,12 @@ export function createApp() {
   // CORS com credenciais (cookies) — só origens permitidas
   app.use(cors({
     origin(origin, cb) {
-      // Sem origin (same-origin/curl) ou na allowlist: ok. Em dev, libera geral.
+      // Sem origin (same-origin/navegação/curl) ou na allowlist: libera headers CORS.
+      // Origens fora da lista: NÃO bloqueia a requisição (só não envia os headers),
+      // permitindo navegações top-level (ex.: o POST de retorno do Google) e mantendo
+      // a proteção — o browser bloqueia a leitura de respostas por fetch de outra origem.
       if (!origin || !config.isProd || config.allowedOrigins.includes(origin)) return cb(null, true);
-      cb(new Error('Origem não permitida pelo CORS.'));
+      cb(null, false);
     },
     credentials: true,
     allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
