@@ -8,6 +8,7 @@
 (function () {
   'use strict';
   if (!window.PortalAuth.requireAuth()) return;
+  if (window.PortalAuth.role() === 'admin') { location.replace('admin.html'); return; }
 
   const S = window.PortalStore;
 

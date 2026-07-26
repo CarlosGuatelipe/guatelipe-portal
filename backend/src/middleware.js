@@ -9,6 +9,13 @@ export function requireAuth(req, res, next) {
   if (!payload) return res.status(401).json({ error: 'Não autenticado.' });
   req.userId = payload.sub;
   req.userEmail = payload.email;
+  req.userRole = payload.role;
+  next();
+}
+
+/** Exige que o usuário autenticado seja admin. */
+export function requireAdmin(req, res, next) {
+  if (req.userRole !== 'admin') return res.status(403).json({ error: 'Acesso restrito ao administrador.' });
   next();
 }
 

@@ -252,8 +252,9 @@
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) return fail(data.error || 'Não foi possível entrar.');
-            PortalAuth.login(email, remember); // marca a sessão no cliente (guarda do SPA)
-            window.location.href = 'index.html';
+            var role = data.user && data.user.role;
+            PortalAuth.login(email, remember, role); // marca a sessão no cliente (guarda do SPA)
+            window.location.href = PortalAuth.homeFor(role);
           } catch (e) {
             fail('Servidor indisponível. Verifique se o backend está rodando.');
           }
@@ -304,8 +305,9 @@
         }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
           .then(function (x) {
             if (!x.ok) { gmsg.className = 'form-msg err'; gmsg.textContent = (x.d && x.d.error) || 'Falha no login com Google.'; return; }
-            PortalAuth.login(x.d.user.email, true);
-            window.location.href = 'index.html';
+            var role = x.d.user && x.d.user.role;
+            PortalAuth.login(x.d.user.email, true, role);
+            window.location.href = PortalAuth.homeFor(role);
           }).catch(function () { gmsg.className = 'form-msg err'; gmsg.textContent = 'Servidor indisponível.'; });
       }
     })();

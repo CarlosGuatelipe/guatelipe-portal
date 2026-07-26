@@ -10,6 +10,7 @@ import { config } from './config.js';
 import { errorHandler, notFound } from './middleware.js';
 import authRoutes from './routes/auth.js';
 import portalRoutes from './routes/portal.js';
+import adminRoutes from './routes/admin.js';
 
 export function createApp() {
   const app = express();
@@ -29,7 +30,8 @@ export function createApp() {
   // CORS com credenciais (cookies) — só origens permitidas
   app.use(cors({
     origin(origin, cb) {
-      if (!origin || config.allowedOrigins.includes(origin)) return cb(null, true);
+      // Sem origin (same-origin/curl) ou na allowlist: ok. Em dev, libera geral.
+      if (!origin || !config.isProd || config.allowedOrigins.includes(origin)) return cb(null, true);
       cb(new Error('Origem não permitida pelo CORS.'));
     },
     credentials: true,
@@ -51,6 +53,7 @@ export function createApp() {
   // Rotas da API
   app.use('/api/auth', authRoutes);
   app.use('/api/portal', portalRoutes);
+  app.use('/api/admin', adminRoutes);
   app.use('/api', notFound);
 
   // Frontend na mesma origem (produção): serve public/ e index.html na raiz

@@ -11,6 +11,22 @@ const DEMO_EMAIL = 'severecorp1@gmail.com';
 const DEMO_PASSWORD = 'demo1234';
 
 async function main() {
+  // --- Admin (sempre garantido; upsert). Faça sua conta Google virar admin
+  // definindo ADMIN_EMAIL no ambiente com o mesmo e-mail do seu Google. ---
+  const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'guatelipedev@gmail.com').toLowerCase();
+  const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin1234';
+  const adminHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
+  await prisma.user.upsert({
+    where: { email: ADMIN_EMAIL },
+    update: { role: 'admin' },
+    create: {
+      email: ADMIN_EMAIL, passwordHash: adminHash, role: 'admin',
+      fullName: 'Carlos Guatelipe', name: 'Carlos', company: 'Guatelipe Web Development',
+      avatarInitials: 'CG', plan: 'Admin', memberSince: new Date().toISOString().slice(0, 10),
+    },
+  });
+  console.log(`   Admin: ${ADMIN_EMAIL}` + (process.env.ADMIN_PASSWORD ? '' : ` / ${ADMIN_PASSWORD}`));
+
   const existing = await prisma.user.findUnique({ where: { email: DEMO_EMAIL } });
   if (existing) {
     // Não-destrutivo: se o cliente demo já existe, não recria (preserva dados

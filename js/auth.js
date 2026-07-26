@@ -7,14 +7,16 @@
   const SESSION_KEY = 'guatelipe_portal_session';
 
   const Auth = {
-    login(email, remember) {
-      const session = { email, at: Date.now(), remember: !!remember };
+    login(email, remember, role) {
+      const session = { email, role: role || 'client', at: Date.now(), remember: !!remember };
       const store = remember ? localStorage : sessionStorage;
       store.setItem(SESSION_KEY, JSON.stringify(session));
       // limpa o outro storage p/ evitar duplicidade
       (remember ? sessionStorage : localStorage).removeItem(SESSION_KEY);
       return session;
     },
+    role() { const s = this.session(); return s ? (s.role || 'client') : null; },
+    homeFor(role) { return (role || this.role()) === 'admin' ? 'admin.html' : 'index.html'; },
     session() {
       try {
         const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
@@ -30,7 +32,7 @@
       return true;
     },
     redirectIfAuthed() {
-      if (this.session()) { window.location.replace('index.html'); return true; }
+      if (this.session()) { window.location.replace(this.homeFor()); return true; }
       return false;
     }
   };
