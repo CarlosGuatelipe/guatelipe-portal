@@ -6,6 +6,7 @@ import { messageSchema, requestSchema, profileSchema, settingsSchema } from '../
 import { buildPortalPayload } from '../lib/serialize.js';
 import { emitToUser } from '../realtime.js';
 import { config } from '../config.js';
+import { escHtml } from '../lib/util.js';
 import { createPixPayment, getPaymentStatus } from '../lib/mercadopago.js';
 
 const router = Router();
@@ -60,7 +61,7 @@ router.post('/requests', verifyCsrf, validate(requestSchema), async (req, res, n
       },
     });
     await prisma.notification.create({
-      data: { userId: req.userId, type: 'update', text: `Solicitação enviada: <b>${r.title}</b>.`, at: new Date().toISOString(), read: false, order: 0 },
+      data: { userId: req.userId, type: 'update', text: `Solicitação enviada: <b>${escHtml(r.title)}</b>.`, at: new Date().toISOString(), read: false, order: 0 },
     });
     await pushChange(req.userId, 'portal:request', r);
     res.status(201).json({ request: r });

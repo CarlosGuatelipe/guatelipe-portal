@@ -20,12 +20,28 @@ export function createApp() {
   const publicDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
   const hasFrontend = existsSync(publicDir);
 
-  // Segurança de cabeçalhos. CSP desligado porque o mesmo serviço serve o
-  // frontend (scripts inline + Google Fonts); a API é JSON e não depende de CSP.
+  // Segurança de cabeçalhos + Content-Security-Policy. Permite apenas as origens
+  // que o portal realmente usa (Google Sign-In, Cloudinary, Google Fonts, Socket
+  // mesma-origem) e bloqueia o resto — limitando exfiltração de dados e clickjacking.
   app.use(helmet({
-    contentSecurityPolicy: false,
+    contentSecurityPolicy: {
+      useDefaults: true,
+      directives: {
+        'default-src': ["'self'"],
+        'script-src': ["'self'", "'unsafe-inline'", 'https://accounts.google.com', 'https://apis.google.com'],
+        'script-src-attr': ["'unsafe-inline'"],
+        'connect-src': ["'self'", 'https://api.cloudinary.com', 'https://accounts.google.com', 'https://oauth2.googleapis.com'],
+        'frame-src': ['https://accounts.google.com'],
+        'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com', 'https://*.cloudinary.com'],
+        'form-action': ["'self'", 'https://accounts.google.com'],
+        'object-src': ["'none'"],
+        'frame-ancestors': ["'self'"],
+        'base-uri': ["'self'"],
+      },
+    },
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    hsts: { maxAge: 15552000, includeSubDomains: true }, // HTTPS obrigatório por 180 dias
   }));
 
   // CORS com credenciais (cookies) — só origens permitidas

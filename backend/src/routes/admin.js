@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma.js';
 import { config } from '../config.js';
+import { escHtml } from '../lib/util.js';
 import { requireAuth, requireAdmin, verifyCsrf } from '../middleware.js';
 import { buildPortalPayload } from '../lib/serialize.js';
 import { emitToUser } from '../realtime.js';
@@ -184,7 +185,7 @@ router.post('/clients/:id/files', verifyCsrf, async (req, res, next) => {
     const { name, category, size, type, url } = req.body || {};
     if (!name) return res.status(400).json({ error: 'Nome do arquivo é obrigatório.' });
     await prisma.file.create({ data: { userId: req.params.id, name, category: category || 'Documentos', size: size || '—', type: type || 'doc', date: nowISO().slice(0, 10), url: url || '' } });
-    await prisma.notification.create({ data: { userId: req.params.id, type: 'file', text: `Novo arquivo: <b>${name}</b>.`, at: nowISO(), read: false, order: 0 } });
+    await prisma.notification.create({ data: { userId: req.params.id, type: 'file', text: `Novo arquivo: <b>${escHtml(name)}</b>.`, at: nowISO(), read: false, order: 0 } });
     res.status(201).json(await push(req.params.id, 'portal:toast', { icon: 'files', text: 'Arquivo enviado ao cliente' }));
   } catch (e) { next(e); }
 });

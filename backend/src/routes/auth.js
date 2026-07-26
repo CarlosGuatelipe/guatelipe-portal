@@ -31,9 +31,14 @@ router.post('/login', validate(loginSchema), issueCsrf, async (req, res, next) =
   } catch (e) { next(e); }
 });
 
-// POST /api/auth/register (opcional — cria novo cliente)
+// POST /api/auth/register — cadastro público DESATIVADO por segurança.
+// Clientes são criados pelo administrador (/api/admin/clients). Para reabrir,
+// defina ALLOW_PUBLIC_REGISTER=true no ambiente.
 router.post('/register', validate(registerSchema), issueCsrf, async (req, res, next) => {
   try {
+    if (String(process.env.ALLOW_PUBLIC_REGISTER || 'false').toLowerCase() !== 'true') {
+      return res.status(403).json({ error: 'Cadastro fechado. Fale com o administrador para criar seu acesso.' });
+    }
     const { email, password, fullName, company } = req.data;
     const exists = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
     if (exists) return res.status(409).json({ error: 'E-mail já cadastrado.' });
