@@ -58,4 +58,4 @@ services:
         sync: false
       # "true" = só e-mails já cadastrados entram pelo Google; "false" = cria conta no 1º login.
       - key: GOOGLE_RESTRICT
-        value: "false"
+        value: "true"
