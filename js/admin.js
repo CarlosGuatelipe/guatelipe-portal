@@ -247,31 +247,58 @@
     });
   };
 
-  /* ---- Arquivos ---- */
+  /* ---- Arquivos (upload real via Cloudinary) ---- */
   function tabArquivos() {
     var fs = current.files;
-    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">' + svg('plus', 18) + ' Enviar arquivo</div></div>' +
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><div class="card-title">' + svg('plus', 18) + ' Enviar arquivo ao cliente</div></div>' +
       '<div class="row-inline" style="margin-bottom:12px">' +
-        '<div class="field"><label>Nome do arquivo *</label><input id="af_name" placeholder="contrato.pdf"></div>' +
-        '<div class="field" style="max-width:170px"><label>Categoria</label><select id="af_cat">' + ['Logo', 'Manual', 'Contrato', 'Nota Fiscal', 'Mockups', 'Imagens', 'Vídeos', 'Documentos'].map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field" style="max-width:130px"><label>Tipo</label><select id="af_type">' + ['doc', 'pdf', 'image', 'video'].map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div>' +
-        '<div class="field" style="max-width:120px"><label>Tamanho</label><input id="af_size" placeholder="1.2 MB"></div>' +
-      '</div><button class="btn btn-primary btn-sm" id="af_save">Enviar ao cliente</button>' +
-      '<p style="color:var(--muted2);font-size:12px;margin-top:8px">Por enquanto registra os metadados do arquivo (upload real via Cloudinary é um próximo passo).</p></div>' +
+        '<div class="field" style="max-width:200px"><label>Categoria</label><select id="af_cat">' + ['Logo', 'Manual', 'Contrato', 'Nota Fiscal', 'Mockups', 'Imagens', 'Vídeos', 'Documentos'].map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>Arquivo</label><input id="af_file" type="file"></div>' +
+      '</div>' +
+      '<button class="btn btn-primary btn-sm" id="af_upload">' + svg('send', 15) + ' Enviar</button>' +
+      '<p id="af_status" style="color:var(--muted2);font-size:12.5px;margin-top:10px"></p></div>' +
       (fs.length ? '<div class="table-wrap"><table class="data"><thead><tr><th>Arquivo</th><th>Categoria</th><th>Tamanho</th><th></th></tr></thead><tbody>' +
-        fs.map(function (f) { return '<tr><td>' + esc(f.name) + '</td><td>' + esc(f.category) + '</td><td>' + esc(f.size) + '</td><td><button class="btn btn-ghost btn-sm af_del" data-fid="' + f.id + '" style="color:var(--red)">' + svg('trash', 14) + '</button></td></tr>'; }).join('') +
-        '</tbody></table></div>' : '<div class="empty"><h3>Sem arquivos</h3></div>');
+        fs.map(function (f) {
+          var dl = f.url ? '<a class="btn btn-ghost btn-sm" href="' + esc(f.url) + '" target="_blank" rel="noopener">Abrir</a> ' : '';
+          return '<tr><td>' + esc(f.name) + '</td><td>' + esc(f.category) + '</td><td>' + esc(f.size) + '</td><td style="white-space:nowrap">' + dl + '<button class="btn btn-ghost btn-sm af_del" data-fid="' + f.id + '" style="color:var(--red)">' + svg('trash', 14) + '</button></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<div class="empty"><h3>Sem arquivos</h3></div>');
   }
   tabArquivos.bind = function () {
-    document.getElementById('af_save').addEventListener('click', function () {
-      if (!val('af_name')) return toast('Informe o nome', 'err');
-      api('/api/admin/clients/' + id() + '/files', 'POST', { name: val('af_name'), category: val('af_cat'), type: val('af_type'), size: val('af_size') })
-        .then(function () { toast('Arquivo enviado ao cliente ✅'); reload(); }).catch(function (e) { toast(e.message, 'err'); });
+    var status = document.getElementById('af_status');
+    document.getElementById('af_upload').addEventListener('click', function () {
+      var input = document.getElementById('af_file');
+      var file = input.files && input.files[0];
+      if (!file) return toast('Escolha um arquivo', 'err');
+      status.style.color = 'var(--cyan)'; status.textContent = 'Enviando ' + file.name + '...';
+      // 1) assinatura no backend
+      api('/api/admin/clients/' + id() + '/upload-signature', 'POST')
+        .then(function (sig) {
+          // 2) upload direto ao Cloudinary
+          var fd = new FormData();
+          fd.append('file', file);
+          fd.append('api_key', sig.apiKey);
+          fd.append('timestamp', sig.timestamp);
+          fd.append('folder', sig.folder);
+          fd.append('signature', sig.signature);
+          return fetch('https://api.cloudinary.com/v1_1/' + sig.cloudName + '/auto/upload', { method: 'POST', body: fd })
+            .then(function (r) { return r.json(); });
+        })
+        .then(function (up) {
+          if (!up || !up.secure_url) throw new Error(up && up.error ? up.error.message : 'Falha no upload');
+          var type = up.format === 'pdf' ? 'pdf' : (up.resource_type === 'image' ? 'image' : up.resource_type === 'video' ? 'video' : 'doc');
+          // 3) salva metadados + URL no portal do cliente
+          return api('/api/admin/clients/' + id() + '/files', 'POST', {
+            name: file.name, category: val('af_cat'), type: type, size: fmtBytes(up.bytes || file.size), url: up.secure_url
+          });
+        })
+        .then(function () { toast('Arquivo enviado ao cliente ✅'); reload(); })
+        .catch(function (e) { status.style.color = 'var(--red)'; status.textContent = 'Erro: ' + e.message; toast(e.message, 'err'); });
     });
     Array.prototype.forEach.call(document.querySelectorAll('.af_del'), function (b) {
       b.addEventListener('click', function () { api('/api/admin/files/' + b.getAttribute('data-fid'), 'DELETE').then(function () { toast('Removido'); reload(); }).catch(function (e) { toast(e.message, 'err'); }); });
     });
   };
+  function fmtBytes(b) { b = Number(b) || 0; return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(1) + ' MB'; }
 
   /* ---- Mensagens ---- */
   function tabMensagens() {

@@ -50,7 +50,7 @@ export async function buildPortalPayload(userId) {
       timeline: p.timeline.map((t) => ({ key: t.key, label: t.label, desc: t.desc, date: t.date, state: t.state })),
       checklist: p.checklist.map((c) => ({ label: c.label, done: c.done })),
     })),
-    files: user.files.map((f) => ({ id: f.id, name: f.name, category: f.category, size: f.size, type: f.type, date: f.date })),
+    files: user.files.map((f) => ({ id: f.id, name: f.name, category: f.category, size: f.size, type: f.type, date: f.date, url: f.url })),
     messages: user.messages.map((m) => ({ id: m.id, from: m.from, text: m.text, at: m.at, read: m.read })),
     requests: user.requests.map((r) => ({ id: r.id, title: r.title, category: r.category, priority: r.priority, status: r.status, desc: r.desc, at: r.at })),
     payments: {

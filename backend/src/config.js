@@ -14,6 +14,11 @@ export const config = {
   allowedOrigins: (process.env.ALLOWED_ORIGINS || 'http://localhost:8000')
     .split(',').map((s) => s.trim()).filter(Boolean),
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    apiKey: process.env.CLOUDINARY_API_KEY || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+  },
   // Se "true", só e-mails já cadastrados podem entrar pelo Google (mais seguro
   // p/ portal de clientes). Se "false", cria conta automática no 1º login Google.
   googleRestrictToExisting: String(process.env.GOOGLE_RESTRICT || 'false').toLowerCase() === 'true',

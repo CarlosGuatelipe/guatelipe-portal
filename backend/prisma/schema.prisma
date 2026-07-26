@@ -109,6 +109,7 @@ model File {
   size      String
   type      String  // image | pdf | video | doc
   date      String
+  url       String  @default("") // URL do Cloudinary (vazio = sem arquivo real)
 }
 
 model Message {

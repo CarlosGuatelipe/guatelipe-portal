@@ -62,3 +62,10 @@ services:
       # E-mail (do Google) que será o administrador do portal.
       - key: ADMIN_EMAIL
         value: "guatelipe.dev@gmail.com"
+      # Cloudinary (upload de arquivos). O SECRET você cola no painel do Render.
+      - key: CLOUDINARY_CLOUD_NAME
+        value: "ieg3kd6d"
+      - key: CLOUDINARY_API_KEY
+        value: "847439613262815"
+      - key: CLOUDINARY_API_SECRET
+        sync: false

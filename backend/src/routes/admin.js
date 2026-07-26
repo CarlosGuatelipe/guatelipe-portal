@@ -4,8 +4,10 @@
  * emite `portal:change` para o cliente correspondente (atualização em tempo real).
  */
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma.js';
+import { config } from '../config.js';
 import { requireAuth, requireAdmin, verifyCsrf } from '../middleware.js';
 import { buildPortalPayload } from '../lib/serialize.js';
 import { emitToUser } from '../realtime.js';
@@ -166,11 +168,22 @@ router.patch('/projects/:pid/timeline/:key', verifyCsrf, async (req, res, next) 
 });
 
 /* ----------------------------------------------------------- ARQUIVOS ----- */
+// Assinatura para upload direto ao Cloudinary (o secret nunca sai do servidor).
+router.post('/clients/:id/upload-signature', verifyCsrf, (req, res) => {
+  const cl = config.cloudinary;
+  if (!cl.apiSecret || !cl.cloudName) return res.status(503).json({ error: 'Upload não configurado.' });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = 'portal/' + req.params.id;
+  const toSign = `folder=${folder}&timestamp=${timestamp}`;
+  const signature = crypto.createHash('sha1').update(toSign + cl.apiSecret).digest('hex');
+  res.json({ signature, timestamp, folder, apiKey: cl.apiKey, cloudName: cl.cloudName });
+});
+
 router.post('/clients/:id/files', verifyCsrf, async (req, res, next) => {
   try {
-    const { name, category, size, type } = req.body || {};
+    const { name, category, size, type, url } = req.body || {};
     if (!name) return res.status(400).json({ error: 'Nome do arquivo é obrigatório.' });
-    await prisma.file.create({ data: { userId: req.params.id, name, category: category || 'Documentos', size: size || '—', type: type || 'doc', date: nowISO().slice(0, 10) } });
+    await prisma.file.create({ data: { userId: req.params.id, name, category: category || 'Documentos', size: size || '—', type: type || 'doc', date: nowISO().slice(0, 10), url: url || '' } });
     await prisma.notification.create({ data: { userId: req.params.id, type: 'file', text: `Novo arquivo: <b>${name}</b>.`, at: nowISO(), read: false, order: 0 } });
     res.status(201).json(await push(req.params.id, 'portal:toast', { icon: 'files', text: 'Arquivo enviado ao cliente' }));
   } catch (e) { next(e); }

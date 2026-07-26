@@ -328,13 +328,13 @@
   const fileTypeMeta = { image:{icon:'image',cls:'ico-cyan'}, pdf:{icon:'file',cls:'ico-red'}, video:{icon:'video',cls:'ico-violet'}, doc:{icon:'file',cls:'ico-blue'} };
   function fileCard(f) {
     const m = fileTypeMeta[f.type] || fileTypeMeta.doc;
-    return `<div class="card glow-card file-card" data-file="${f.id}">
+    return `<div class="card glow-card file-card" data-file="${f.id}" data-url="${esc(f.url||'')}">
       <span class="fc-ico ${m.cls}">${svg(m.icon,22)}</span>
       <h4>${esc(f.name)}</h4>
       <div class="fc-meta"><span>${esc(f.size)}</span>·<span>${fmtDateShort(f.date)}</span></div>
       <div style="display:flex;gap:8px;margin-top:12px">
         <span class="badge badge-muted" style="font-size:9px">${esc(f.category)}</span>
-        <button class="btn-icon" style="width:30px;height:30px;margin-left:auto" title="Baixar" data-dl="${f.id}">${svg('download',15)}</button>
+        <button class="btn-icon" style="width:30px;height:30px;margin-left:auto" title="Baixar" data-dl="${esc(f.url||'')}">${svg('download',15)}</button>
       </div>
     </div>`;
   }
@@ -688,8 +688,8 @@
     if (name === 'files') {
       document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { fileFilter = b.getAttribute('data-filter'); route(); }));
     }
-    document.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); toast('download','Download iniciado (demonstração)'); }));
-    document.querySelectorAll('[data-file]').forEach(el => el.addEventListener('click', () => toast('files','Pré-visualização em breve (demonstração)')));
+    document.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', (e) => { e.stopPropagation(); const u = b.getAttribute('data-dl'); if (u) window.open(u, '_blank', 'noopener'); else toast('download','Arquivo ainda não disponível'); }));
+    document.querySelectorAll('[data-file]').forEach(el => el.addEventListener('click', () => { const u = el.getAttribute('data-url'); if (u) window.open(u, '_blank', 'noopener'); else toast('files','Arquivo ainda não disponível'); }));
 
     if (name === 'messages') bindChat();
     if (name === 'requests') bindRequests();
