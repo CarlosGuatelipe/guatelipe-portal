@@ -69,3 +69,6 @@ services:
         value: "847439613262815"
       - key: CLOUDINARY_API_SECRET
         sync: false
+      # Mercado Pago (PIX). Cole o Access Token no painel do Render.
+      - key: MERCADOPAGO_ACCESS_TOKEN
+        sync: false

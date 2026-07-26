@@ -97,6 +97,8 @@
       const { client } = await api('/api/portal/settings', { method: 'PATCH', body: JSON.stringify(data) });
       db.client = client; emit('change', db); return client;
     },
+    async payPix(id) { return await api('/api/portal/payments/' + id + '/pix', { method: 'POST' }); },
+    async checkPixStatus(id) { return await api('/api/portal/payments/' + id + '/pix-status'); },
     // update(mutator) mantido por compatibilidade: aplica local e emite (sem persistir genérico)
     update(mutator, evt) { mutator(db); if (evt) emit(evt, db); emit('change', db); },
     async reset() { await refresh(); },

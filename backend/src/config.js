@@ -19,6 +19,7 @@ export const config = {
     apiKey: process.env.CLOUDINARY_API_KEY || '',
     apiSecret: process.env.CLOUDINARY_API_SECRET || '',
   },
+  mercadoPagoToken: process.env.MERCADOPAGO_ACCESS_TOKEN || '',
   // Se "true", só e-mails já cadastrados podem entrar pelo Google (mais seguro
   // p/ portal de clientes). Se "false", cria conta automática no 1º login Google.
   googleRestrictToExisting: String(process.env.GOOGLE_RESTRICT || 'false').toLowerCase() === 'true',

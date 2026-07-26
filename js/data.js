@@ -224,6 +224,8 @@
       save(db); emit('change', db); return db.client;
     },
     logout() { /* no modo offline não há sessão de servidor */ },
+    payPix() { return Promise.reject(new Error('PIX disponível apenas com o backend real.')); },
+    checkPixStatus() { return Promise.resolve({ status: 'pending' }); },
     ready: Promise.resolve(),
 
     sendMessage(text) {

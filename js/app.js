@@ -694,7 +694,7 @@
     if (name === 'messages') bindChat();
     if (name === 'requests') bindRequests();
     if (name === 'payments') {
-      document.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => toast('money','Cobrança PIX gerada (demonstração)')));
+      document.querySelectorAll('[data-pay]').forEach(b => b.addEventListener('click', () => openPixModal(b.getAttribute('data-pay'))));
       document.querySelectorAll('[data-receipt]').forEach(b => b.addEventListener('click', () => toast('download','Recibo baixado (demonstração)')));
     }
     if (name === 'profile') {
@@ -845,6 +845,42 @@
     setTimeout(() => { t.style.opacity='0'; t.style.transform='translateY(10px)'; setTimeout(()=>t.remove(),300); }, 3400);
   }
   window.PortalToast = toast;
+
+  /* ------------------------------------------------------- PIX (modal) */
+  function openPixModal(payId) {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9600;background:rgba(2,5,11,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px';
+    ov.innerHTML = `<div class="card" style="max-width:420px;width:100%;text-align:center;position:relative">
+      <button class="btn-icon" id="pixClose" style="position:absolute;top:14px;right:14px" aria-label="Fechar">✕</button>
+      <h3 style="font:800 20px Montserrat">Pagamento via PIX</h3>
+      <div id="pixBody" style="padding:14px 0"><div class="empty">${svg('money',40)}<h3>Gerando cobrança...</h3></div></div>
+    </div>`;
+    document.body.appendChild(ov);
+    let poll = null;
+    const close = () => { if (poll) clearInterval(poll); ov.remove(); };
+    ov.querySelector('#pixClose').addEventListener('click', close);
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+
+    const body = ov.querySelector('#pixBody');
+    Promise.resolve(S.payPix(payId)).then(pix => {
+      body.innerHTML = `
+        ${pix.qrCodeBase64 ? `<img src="data:image/png;base64,${pix.qrCodeBase64}" alt="QR Code PIX" style="width:210px;height:210px;background:#fff;padding:10px;border-radius:14px;margin:4px auto;display:block">` : ''}
+        <p style="color:var(--muted);font-size:13px;margin:12px 0 6px">Escaneie o QR no app do seu banco ou copie o código:</p>
+        <div style="display:flex;gap:8px"><input id="pixCode" readonly value="${esc(pix.qrCode || '')}" style="flex:1;font-family:monospace;font-size:11px;padding:11px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--text)"><button class="btn btn-ghost btn-sm" id="pixCopy">Copiar</button></div>
+        <button class="btn btn-primary" id="pixCheck" style="margin-top:16px;width:100%">Já paguei — verificar</button>
+        <p id="pixMsg" style="color:var(--muted2);font-size:12px;margin-top:10px">A confirmação também aparece sozinha após o pagamento.</p>`;
+      const msg = body.querySelector('#pixMsg');
+      body.querySelector('#pixCopy').addEventListener('click', () => { const i = body.querySelector('#pixCode'); i.select(); try { document.execCommand('copy'); } catch (e) {} toast('check', 'Código PIX copiado'); });
+      const check = () => Promise.resolve(S.checkPixStatus(payId)).then(r => {
+        if (r.status === 'paid') { if (poll) clearInterval(poll); msg.style.color = 'var(--green)'; msg.textContent = 'Pagamento confirmado! ✅'; toast('money', 'Pagamento confirmado!'); setTimeout(() => { close(); route(); }, 1600); }
+        else { msg.textContent = 'Ainda não identificamos o pagamento — tente novamente em instantes.'; }
+      }).catch(() => {});
+      body.querySelector('#pixCheck').addEventListener('click', check);
+      poll = setInterval(check, 6000);
+    }).catch(err => {
+      body.innerHTML = `<div class="empty">${svg('money',40)}<h3>Não foi possível gerar o PIX</h3><p>${esc(err.message)}</p></div>`;
+    });
+  }
 
   /* -------------------------------------------------- realtime bindings */
   S.on('toast', (t) => toast(t.icon, t.text));

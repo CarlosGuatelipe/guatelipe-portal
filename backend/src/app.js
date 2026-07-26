@@ -11,6 +11,7 @@ import { errorHandler, notFound } from './middleware.js';
 import authRoutes from './routes/auth.js';
 import portalRoutes from './routes/portal.js';
 import adminRoutes from './routes/admin.js';
+import webhookRoutes from './routes/webhooks.js';
 
 export function createApp() {
   const app = express();
@@ -58,6 +59,7 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/portal', portalRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/webhooks', webhookRoutes); // públicas (Mercado Pago)
   app.use('/api', notFound);
 
   // Frontend na mesma origem (produção): serve public/ e index.html na raiz

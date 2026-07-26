@@ -145,15 +145,16 @@ model Payment {
 }
 
 model PaymentItem {
-  id     String @id @default(cuid())
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  label  String
-  amount Int
-  date   String
-  status String // paid | pending
-  method String
-  order  Int    @default(0)
+  id         String @id @default(cuid())
+  userId     String
+  user       User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String
+  amount     Int
+  date       String
+  status     String // paid | pending
+  method     String
+  order      Int    @default(0)
+  providerId String @default("") // id do pagamento no Mercado Pago (PIX)
 }
 
 model ScheduleItem {

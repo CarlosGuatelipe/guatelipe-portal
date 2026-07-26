@@ -5,6 +5,8 @@ import { requireAuth, verifyCsrf, validate } from '../middleware.js';
 import { messageSchema, requestSchema, profileSchema, settingsSchema } from '../validation.js';
 import { buildPortalPayload } from '../lib/serialize.js';
 import { emitToUser } from '../realtime.js';
+import { config } from '../config.js';
+import { createPixPayment, getPaymentStatus } from '../lib/mercadopago.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -71,6 +73,41 @@ router.post('/notifications/read', verifyCsrf, async (req, res, next) => {
     await prisma.notification.updateMany({ where: { userId: req.userId, read: false }, data: { read: true } });
     await pushChange(req.userId);
     res.json({ ok: true });
+  } catch (e) { next(e); }
+});
+
+// POST /api/portal/payments/:id/pix — cliente gera cobrança PIX (Mercado Pago)
+router.post('/payments/:id/pix', verifyCsrf, async (req, res, next) => {
+  try {
+    if (!config.mercadoPagoToken) return res.status(503).json({ error: 'Pagamento por PIX não configurado.' });
+    const item = await prisma.paymentItem.findFirst({ where: { id: req.params.id, userId: req.userId } });
+    if (!item) return res.status(404).json({ error: 'Cobrança não encontrada.' });
+    if (item.status === 'paid') return res.status(400).json({ error: 'Esta cobrança já foi paga.' });
+    const user = await prisma.user.findUnique({ where: { id: req.userId } });
+    const pix = await createPixPayment({
+      amount: item.amount, description: item.label + ' — Guatelipe Web Development',
+      email: user.email, idempotencyKey: item.id + '-' + Date.now(),
+    });
+    await prisma.paymentItem.update({ where: { id: item.id }, data: { providerId: pix.id } });
+    res.json({ qrCode: pix.qrCode, qrCodeBase64: pix.qrCodeBase64, ticketUrl: pix.ticketUrl });
+  } catch (e) { next(e); }
+});
+
+// GET /api/portal/payments/:id/pix-status — verifica e confirma o pagamento
+router.get('/payments/:id/pix-status', async (req, res, next) => {
+  try {
+    const item = await prisma.paymentItem.findFirst({ where: { id: req.params.id, userId: req.userId } });
+    if (!item) return res.status(404).json({ error: 'Cobrança não encontrada.' });
+    if (item.status === 'paid') return res.json({ status: 'paid' });
+    if (!item.providerId) return res.json({ status: 'pending' });
+    const st = await getPaymentStatus(item.providerId);
+    if (st === 'approved') {
+      await prisma.paymentItem.update({ where: { id: item.id }, data: { status: 'paid' } });
+      await prisma.notification.create({ data: { userId: req.userId, type: 'payment', text: 'Pagamento confirmado. ✅', at: new Date().toISOString(), read: false, order: 0 } });
+      await pushChange(req.userId, 'portal:toast', { icon: 'money', text: 'Pagamento confirmado!' });
+      return res.json({ status: 'paid' });
+    }
+    res.json({ status: st });
   } catch (e) { next(e); }
 });
 
