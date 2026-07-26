@@ -24,7 +24,7 @@
   // Login com Google: cole aqui o "Client ID" gerado no Google Cloud Console
   // (algo como "1234-abc.apps.googleusercontent.com"). Vazio = botão do Google
   // fica oculto. O botão só funciona no modo backend (apiBase preenchido).
-  var googleClientId = '';
+  var googleClientId = '380834754614-pqk2kannn04e9fdncbaslkj6rfoomvsk.apps.googleusercontent.com';
 
   window.PORTAL_CONFIG = { apiBase: apiBase, googleClientId: googleClientId };
 })();
